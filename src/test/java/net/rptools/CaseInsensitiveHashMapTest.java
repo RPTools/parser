@@ -67,6 +67,18 @@ public class CaseInsensitiveHashMapTest {
   }
 
   @Test
+  public void nullKeyIsSupported() {
+    CaseInsensitiveHashMap<String> map = new CaseInsensitiveHashMap<>();
+    assertNull(map.put(null, "first"));
+    assertTrue(map.containsKey(null));
+    assertEquals("first", map.get(null));
+    assertEquals("first", map.put(null, "second"));
+    assertEquals(1, map.size());
+    assertEquals("second", map.remove(null));
+    assertTrue(map.isEmpty());
+  }
+
+  @Test
   public void keySetIsLowerCasedWithRootLocale() {
     CaseInsensitiveHashMap<String> map = new CaseInsensitiveHashMap<>();
     map.put("WIDTH", "x");
