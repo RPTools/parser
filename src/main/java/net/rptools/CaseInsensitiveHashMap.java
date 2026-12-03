@@ -16,6 +16,7 @@ package net.rptools;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -61,10 +62,17 @@ public class CaseInsensitiveHashMap<V> implements Map<String, V> {
    * Re-keys the store after deserialization (e.g. XStream). Older versions folded case with the
    * default locale, so keys such as "\u0131f" (Turkish lower-case of "IF") may have been persisted.
    * The original-case key is kept in each {@link KeyValue}, so the store is rebuilt from it.
+   *
+   * <p>Keys that were distinct under the old folding but collide under {@link Locale#ROOT} can only
+   * keep one entry. Entries are re-added in order of their original keys so that the survivor (the
+   * greatest original key) does not depend on {@link HashMap} iteration order.
    */
   protected Object readResolve() {
     List<KeyValue> entries = new ArrayList<KeyValue>(store.values());
     store.clear();
+    entries.sort(
+        Comparator.comparing(
+            KeyValue::getKey, Comparator.nullsFirst(Comparator.<String>naturalOrder())));
     for (KeyValue kv : entries) {
       store.put(normalizeKey(kv.getKey()), kv);
     }
