@@ -16,10 +16,12 @@ package net.rptools;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -45,9 +47,36 @@ public class CaseInsensitiveHashMap<V> implements Map<String, V> {
     return store;
   }
 
+  private static String normalizeKey(String key) {
+    if (key == null) return null;
+    // Locale.ROOT keeps matching independent of the default locale (e.g. Turkish dotless i).
+    return key.toLowerCase(Locale.ROOT);
+  }
+
   private String normalizeKey(Object key) {
     if (key == null) return null;
-    return ((String) key).toLowerCase();
+    return normalizeKey((String) key);
+  }
+
+  /**
+   * Re-keys the store after deserialization (e.g. XStream). Older versions folded case with the
+   * default locale, so keys such as "\u0131f" (Turkish lower-case of "IF") may have been persisted.
+   * The original-case key is kept in each {@link KeyValue}, so the store is rebuilt from it.
+   *
+   * <p>Keys that were distinct under the old folding but collide under {@link Locale#ROOT} can only
+   * keep one entry. Entries are re-added in order of their original keys so that the survivor (the
+   * greatest original key) does not depend on {@link HashMap} iteration order.
+   */
+  protected Object readResolve() {
+    List<KeyValue> entries = new ArrayList<KeyValue>(store.values());
+    store.clear();
+    entries.sort(
+        Comparator.comparing(
+            KeyValue::getKey, Comparator.nullsFirst(Comparator.<String>naturalOrder())));
+    for (KeyValue kv : entries) {
+      store.put(normalizeKey(kv.getKey()), kv);
+    }
+    return this;
   }
 
   public boolean containsKey(Object key) {
