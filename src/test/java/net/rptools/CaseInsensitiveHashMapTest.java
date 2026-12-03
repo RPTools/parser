@@ -108,6 +108,22 @@ public class CaseInsensitiveHashMapTest {
   }
 
   @Test
+  public void readResolveCollisionKeepsDeterministicSurvivor() {
+    // Legacy store keys "\u0131f" and "if" hold originals "iF" and "If" (as if saved under a
+    // Turkish locale). Both fold to "if" under Locale.ROOT; the survivor must be the greatest
+    // original key ("iF") whichever way the HashMap iterates.
+    CaseInsensitiveHashMap<String> map = new CaseInsensitiveHashMap<>();
+    map.getStore().put("\u0131f", map.new KeyValue("iF", "first"));
+    map.getStore().put("if", map.new KeyValue("If", "second"));
+
+    map.readResolve();
+
+    assertEquals(1, map.size());
+    assertEquals("first", map.get("if"));
+    assertTrue(map.keySetRaw().contains("iF"));
+  }
+
+  @Test
   public void parserFunctionLookupIgnoresCaseUnderTurkishLocale() throws ParserException {
     Parser parser = new Parser();
     parser.addFunction(
