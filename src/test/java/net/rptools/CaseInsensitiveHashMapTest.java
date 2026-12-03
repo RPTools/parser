@@ -14,7 +14,7 @@
  */
 package net.rptools;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.Assert.*;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,20 +24,20 @@ import net.rptools.parser.Parser;
 import net.rptools.parser.ParserException;
 import net.rptools.parser.VariableResolver;
 import net.rptools.parser.function.AbstractFunction;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
 
 public class CaseInsensitiveHashMapTest {
   private Locale originalLocale;
 
-  @BeforeEach
+  @Before
   public void setTurkishLocale() {
     originalLocale = Locale.getDefault();
     Locale.setDefault(Locale.forLanguageTag("tr-TR"));
   }
 
-  @AfterEach
+  @After
   public void restoreLocale() {
     Locale.setDefault(originalLocale);
   }
@@ -94,7 +94,7 @@ public class CaseInsensitiveHashMapTest {
     map.put("placeholder", "x");
     map.clear();
     map.getStore().put("\u0131f", map.new KeyValue("If", "legacy"));
-    assertNull(map.get("if"), "Legacy store is not found before re-keying");
+    assertNull("Legacy store is not found before re-keying", map.get("if"));
 
     Object resolved = map.readResolve();
 
