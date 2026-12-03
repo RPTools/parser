@@ -47,6 +47,7 @@ public class CaseInsensitiveHashMap<V> implements Map<String, V> {
   }
 
   private static String normalizeKey(String key) {
+    if (key == null) return null;
     // Locale.ROOT keeps matching independent of the default locale (e.g. Turkish dotless i).
     return key.toLowerCase(Locale.ROOT);
   }
