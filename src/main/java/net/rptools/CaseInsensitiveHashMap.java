@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -45,9 +46,28 @@ public class CaseInsensitiveHashMap<V> implements Map<String, V> {
     return store;
   }
 
+  private static String normalizeKey(String key) {
+    // Locale.ROOT keeps matching independent of the default locale (e.g. Turkish dotless i).
+    return key.toLowerCase(Locale.ROOT);
+  }
+
   private String normalizeKey(Object key) {
     if (key == null) return null;
-    return ((String) key).toLowerCase();
+    return normalizeKey((String) key);
+  }
+
+  /**
+   * Re-keys the store after deserialization (e.g. XStream). Older versions folded case with the
+   * default locale, so keys such as "\u0131f" (Turkish lower-case of "IF") may have been persisted.
+   * The original-case key is kept in each {@link KeyValue}, so the store is rebuilt from it.
+   */
+  protected Object readResolve() {
+    List<KeyValue> entries = new ArrayList<KeyValue>(store.values());
+    store.clear();
+    for (KeyValue kv : entries) {
+      store.put(normalizeKey(kv.getKey()), kv);
+    }
+    return this;
   }
 
   public boolean containsKey(Object key) {
