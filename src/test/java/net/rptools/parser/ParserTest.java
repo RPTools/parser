@@ -57,11 +57,11 @@ public class ParserTest {
 
   @ParameterizedTest(name = "{0}; {1}")
   @CsvFileSource(
-          resources = "ParserTest.testFailedParses.csv",
-          numLinesToSkip = 1,
-          delimiter = ';',
-          quoteCharacter = '`',
-          ignoreLeadingAndTrailingWhitespace = false)
+      resources = "ParserTest.testFailedParses.csv",
+      numLinesToSkip = 1,
+      delimiter = ';',
+      quoteCharacter = '`',
+      ignoreLeadingAndTrailingWhitespace = false)
   public void testFailedParses(String label, String input) {
     Parser p = new Parser();
     assertThrows(ParserException.class, () -> p.parseExpression(input));
