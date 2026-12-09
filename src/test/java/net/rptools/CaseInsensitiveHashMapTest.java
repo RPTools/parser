@@ -94,6 +94,8 @@ public class CaseInsensitiveHashMapTest {
     map.put("placeholder", "x");
     map.clear();
     map.getStore().put("\u0131f", map.new KeyValue("If", "legacy"));
+    // A map written before the version field existed deserializes with 0.
+    map.storeVersion = 0;
     assertNull("Legacy store is not found before re-keying", map.get("if"));
 
     Object resolved = map.readResolve();
@@ -105,6 +107,7 @@ public class CaseInsensitiveHashMapTest {
     assertFalse(map.getStore().containsKey("\u0131f"));
     assertEquals(1, map.size());
     assertTrue(map.keySetRaw().contains("If"));
+    assertEquals(CaseInsensitiveHashMap.CURRENT_STORE_VERSION, map.storeVersion);
   }
 
   @Test
@@ -115,12 +118,30 @@ public class CaseInsensitiveHashMapTest {
     CaseInsensitiveHashMap<String> map = new CaseInsensitiveHashMap<>();
     map.getStore().put("\u0131f", map.new KeyValue("iF", "first"));
     map.getStore().put("if", map.new KeyValue("If", "second"));
+    map.storeVersion = 0;
 
     map.readResolve();
 
     assertEquals(1, map.size());
     assertEquals("first", map.get("if"));
     assertTrue(map.keySetRaw().contains("iF"));
+    assertEquals(CaseInsensitiveHashMap.CURRENT_STORE_VERSION, map.storeVersion);
+  }
+
+  @Test
+  public void readResolveLeavesCurrentVersionStoreUntouched() {
+    // New maps are written with Locale.ROOT keys, so readResolve must not walk the store. The
+    // legacy-looking key below would be replaced if the rebuild ran.
+    CaseInsensitiveHashMap<String> map = new CaseInsensitiveHashMap<>();
+    map.getStore().put("\u0131f", map.new KeyValue("If", "current"));
+    assertEquals(CaseInsensitiveHashMap.CURRENT_STORE_VERSION, map.storeVersion);
+
+    Object resolved = map.readResolve();
+
+    assertSame(map, resolved);
+    assertTrue(map.getStore().containsKey("\u0131f"));
+    assertNull(map.get("if"));
+    assertEquals(CaseInsensitiveHashMap.CURRENT_STORE_VERSION, map.storeVersion);
   }
 
   @Test
